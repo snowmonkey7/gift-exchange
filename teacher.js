@@ -36,11 +36,11 @@ function screen_(){
  const m=mode(),S=seats();
  if(m==='drawing'){app.innerHTML=`<div class="wall"><div class="parade">${PAPERS.map(([p],i)=>giftSVG({shape:SHAPES[i%4][0],paper:p,ribbon:RIBBONS[i%6][0]})).join('')}</div><h1>抽籤中</h1><p id="count" class="count"></p></div>`;return}
  if(m==='drawn'){const P=S.filter(s=>D.deliveries?.[s]),op=P.filter(s=>D.opened?.[s]).length;app.innerHTML=`<div class="wall"><h1>${op===P.length?'全部開箱完成':'可以開箱了'}</h1><p class="sub">已開箱 ${op} / ${P.length} 人</p><div class="pairs">${P.map(r=>[D.deliveries[r].from,r]).sort().map(([f,r])=>`<div class="${D.opened?.[r]?'ok':''}"><b>${num(f)}</b><span>送給</span>${giftSVG(D.deliveries[r].wrap)}<b>${num(r)}</b></div>`).join('')}</div></div>`;return}
- app.innerHTML=`<div class="wall"><h1>${m==='prep'?'501 交換禮物百貨':m==='shop'?'選購和包裝時間':'選購時間到了'}</h1>${m==='shop'?'<p id="clock" class="huge"></p>':m==='prep'?'<p class="sub">用 200 金幣，為一位同學準備驚喜。</p>':'<p class="sub">準備開始抽籤</p>'}
+ app.innerHTML=`<div class="wall"><h1>${m==='prep'?'501 交換禮物百貨':m==='shop'?'選購和包裝時間':'選購時間到了'}</h1>${m==='shop'?'<p id="clock" class="huge"></p>':m==='prep'?`<p class="sub">用 ${BUDGET} 金幣，為一位同學準備驚喜。</p>`:'<p class="sub">準備開始抽籤</p>'}
  <div class="lights">${S.map(s=>`<div class="${sentG(s)?'ok':absent(s)?'off':D.seats?.[s]?'wait':''}">${sentG(s)?giftSVG(D.gifts[s].wrap):'<i></i>'}<b>${num(s)}</b></div>`).join('')}</div><p class="sub">已送出 ${S.filter(sentG).length} 人</p><div class="row mid">${controls()}</div></div>`}
 
-function sysGift(){let b=BUDGET,items={},pool=Object.values(ITEMS).filter(i=>i.price>=10);for(let k=0;k<4;k++){const c=pool.filter(i=>i.price<=b&&!items[i.id]&&(k||i.price<=130));if(!c.length)break;const i=pick(c);items[i.id]=1;b-=i.price}
- return{items,wrap:{shape:pick(SHAPES)[0],paper:pick(PAPERS)[0],ribbon:pick(RIBBONS)[0]},msg:pick(SYS_MSG),status:'sent',by:'system',at:DB.now()}}
+function sysGift(){let b=BUDGET,items={},pool=Object.values(ITEMS).filter(i=>i.price>=10);for(let k=0;k<5;k++){const c=pool.filter(i=>i.price<=b&&!items[i.id]&&(k||i.price<=130));if(!c.length)break;const i=pick(c);items[i.id]=1;b-=i.price}
+ return{items,wrap:{shape:pick(SHAPES)[0],paper:pick(PAPERS)[0],ribbon:pick(RIBBONS)[0],deco:pick(DECOS)[0]},msg:pick(SYS_MSG),status:'sent',by:'system',at:DB.now()}}
 // 隨機排成一圈，每人送給下一位，所以一定不會抽到自己，也一定人人有禮物
 async function doDraw(){
  const S=seats();if(S.length<2)return toast('名單至少要有 2 個人才能抽籤。');

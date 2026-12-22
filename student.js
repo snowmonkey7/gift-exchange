@@ -73,7 +73,7 @@ function prep(){app.innerHTML=`<div class="notice">${giftSVG({shape:'sack',paper
 function late(){app.innerHTML=`<div class="notice">${giftSVG({shape:'bag',paper:'kraft'})}<h1>選購時間到了</h1><p>你還沒有送出禮物，系統會幫你準備一份。如果老師延長時間，你可以繼續完成。</p></div>`}
 
 function shop(){
- app.innerHTML=`<div class="store"><nav class="lift" aria-label="樓層">${FLOORS.slice().reverse().map(F=>`<button data-f="${F.id}"><b>${F.f}</b><span>${F.name}</span></button>`).join('')}</nav>
+ app.innerHTML=`<div class="store"><nav class="lift" aria-label="樓層">${FLOORS.slice().reverse().map(F=>`<button data-f="${F.id}" style="--o:${parseInt(F.f)}"><b>${F.f}</b><span>${F.name}</span></button>`).join('')}</nav>
  <section class="hall"><div id="shelf" class="shelf"></div></section>
  <aside class="cart"><div class="coins"><span>還有</span><b id="coins"></b><span>金幣</span></div><div id="bag"></div><button class="btn big" id="next">去包裝</button></aside></div>`;
  $('.lift').onclick=e=>{const b=e.target.closest('button');if(b){floor=b.dataset.f;shelf();scrollTo(0,0)}};
@@ -90,20 +90,22 @@ function bag(){$('#coins').textContent=left();const ks=Object.keys(cart);
 
 function wrapView(){
  const back=gift?.status==='returned';
- app.innerHTML=`<div class="wrapdesk"><div class="table"><div id="pv"></div><div class="inside">${Object.keys(cart).map(k=>`<span><img src="${ITEMS[k].img}" alt="${ITEMS[k].name}">${cart[k]>1?`<b>×${cart[k]}</b>`:''}</span>`).join('')}</div></div>
- <form class="opts">${back?`<p class="back"><b>老師請你修改：</b>${esc(gift.note||'請再檢查一次祝福的話')}</p>`:''}
- <fieldset><legend>包裝造型</legend><div class="shapes">${SHAPES.map(([v,n])=>`<label><input type="radio" name="shape" value="${v}"><span>${giftSVG({shape:v,paper:'kraft'})}${n}</span></label>`).join('')}</div></fieldset>
- <fieldset><legend>包裝紙</legend><div class="papers">${PAPERS.map(([v,n])=>`<label title="${n}"><input type="radio" name="paper" value="${v}" aria-label="${n}"><span><svg viewBox="0 0 60 44"><defs>${PAT[v].replace('ID','s'+v)}</defs><rect width="60" height="44" fill="url(#s${v})"/></svg></span></label>`).join('')}</div></fieldset>
- <fieldset><legend>緞帶顏色</legend><div class="ribs">${RIBBONS.map(([v,n])=>`<label title="${n}"><input type="radio" name="ribbon" value="${v}" aria-label="${n}色"><span style="background:${v}"></span></label>`).join('')}</div></fieldset>
- <label class="msg" for="msg">祝福的話<textarea id="msg" maxlength="${MSG_MAX}" rows="2" placeholder="還不知道誰會收到，寫一段給任何同學都開心的話吧。"></textarea><small id="left"></small></label>
- <div class="row"><button type="button" class="btn ghost" id="bk">回去選購</button><button class="btn big" id="send">送出禮物</button></div></form></div>`;
- for(const k of['shape','paper','ribbon'])$$(`[name=${k}]`).forEach(r=>{r.checked=r.value===wrap[k];r.onchange=()=>{wrap[k]=r.value;saveDraft();pv()}});
+ const sw=(n,L,f)=>L.map(([v,t])=>`<label title="${t}"><input type="radio" name="${n}" value="${v}" aria-label="${t}"><span>${f(v,t)}</span></label>`).join('');
+ app.innerHTML=`<form class="wrapdesk"><div class="table"><div id="pv"></div><div class="inside">${Object.keys(cart).map(k=>`<span><img src="${ITEMS[k].img}" alt="${ITEMS[k].name}">${cart[k]>1?`<b>×${cart[k]}</b>`:''}</span>`).join('')}</div></div>
+ <div class="opts">${back?`<p class="back"><b>老師請你修改：</b>${esc(gift.note||'請再檢查一次祝福的話')}</p>`:''}
+ <fieldset><legend>包裝造型</legend><div class="shapes">${sw('shape',SHAPES,(v,n)=>giftSVG({shape:v,paper:'kraft'})+n)}</div></fieldset>
+ <fieldset><legend>包裝紙</legend><div class="papers">${sw('paper',PAPERS,v=>`<svg viewBox="0 0 60 44"><defs>${PAT[v].replace('ID','s'+v)}</defs><rect width="60" height="44" fill="url(#s${v})"/></svg>`)}</div></fieldset>
+ <div class="two"><fieldset><legend>緞帶顏色</legend><div class="ribs">${RIBBONS.map(([v,n])=>`<label title="${n}"><input type="radio" name="ribbon" value="${v}" aria-label="${n}色"><span style="background:${v}"></span></label>`).join('')}</div></fieldset>
+ <fieldset><legend>小裝飾</legend><div class="decos">${sw('deco',DECOS,(v,n)=>DECO[v]?`<svg viewBox="-34 -40 68 72">${DECO[v]}</svg>`:n)}</div></fieldset></div></div>
+ <div class="say2"><label class="msg" for="msg">祝福的話<textarea id="msg" maxlength="${MSG_MAX}" rows="2" placeholder="還不知道誰會收到，寫一段給任何同學都開心的話吧。"></textarea><small id="left"></small></label>
+ <div class="row"><button type="button" class="btn ghost" id="bk">回去選購</button><button class="btn big" id="send">送出禮物</button></div></div></form>`;
+ for(const k of['shape','paper','ribbon','deco'])$$(`[name=${k}]`).forEach(r=>{r.checked=r.value===(wrap[k]||'none');r.onchange=()=>{wrap[k]=r.value;saveDraft();pv()}});
  const pv=()=>$('#pv').innerHTML=giftSVG(wrap),t=$('#msg'),n=()=>{$('#left').textContent=`${t.value.length} / ${MSG_MAX}`};
  t.value=msg;t.oninput=()=>{msg=t.value;saveDraft();n()};n();pv();
  $('#bk').onclick=()=>{step='shop';render()};
  $('form').onsubmit=async e=>{e.preventDefault();if(busy)return;
   if(!pieces(cart)){step='shop';render();return toast('禮物還是空的，先選一樣商品。')}
-  if(total(cart)>BUDGET){step='shop';render();return toast('超過 200 金幣了，請拿掉一些東西。')}
+  if(total(cart)>BUDGET){step='shop';render();return toast('超過 '+BUDGET+' 金幣了，請拿掉一些東西。')}
   if(msg.trim().length<2){t.focus();return toast('寫一小段祝福的話再送出。')}
   if(!online)return toast('網路斷線了，連上後再按一次送出。');
   busy=true;$('#send').disabled=true;

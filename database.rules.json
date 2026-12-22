@@ -19,11 +19,12 @@
         ".read": "auth != null && root.child('seats/' + $s + '/uid').val() === auth.uid",
         ".write": "auth != null && newData.exists() && root.child('seats/' + $s + '/uid').val() === auth.uid && root.child('state/phase').val() === 'shop' && now < root.child('state/endAt').val() + 15000",
         ".validate": "newData.hasChildren(['items', 'wrap', 'msg', 'status', 'at'])",
-        "items": { "$i": { ".validate": "$i.matches(/^[a-d][01][0-9]$/) && newData.isNumber() && newData.val() >= 1 && newData.val() <= 12" } },
+        "items": { "$i": { ".validate": "$i.matches(/^[a-i][01][0-9]$/) && newData.isNumber() && newData.val() >= 1 && newData.val() <= 12" } },
         "wrap": {
           "shape": { ".validate": "newData.isString() && newData.val().length < 10" },
           "paper": { ".validate": "newData.isString() && newData.val().length < 10" },
           "ribbon": { ".validate": "newData.isString() && newData.val().length === 7" },
+          "deco": { ".validate": "newData.isString() && newData.val().length < 10" },
           "$x": { ".validate": false }
         },
         "msg": { ".validate": "newData.isString() && newData.val().length <= 50" },
