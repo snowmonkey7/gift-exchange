@@ -27,5 +27,5 @@ const DB=(()=>{
   online(cb){db.ref('.info/connected').on('value',s=>cb(!!s.val()))},
   student:async()=>{await new Promise(r=>{const u=auth.onAuthStateChanged(()=>{u();r()})});if(!auth.currentUser)await auth.signInAnonymously();return auth.currentUser.uid},
   teacherWatch(cb){auth.onAuthStateChanged(cb)},
-  teacherLogin:()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()),teacherLogout:()=>auth.signOut()};
+  teacherLogin:()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider().setCustomParameters({prompt:'select_account'})),teacherLogout:()=>auth.signOut()};
 })();
