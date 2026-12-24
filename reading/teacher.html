@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>耶誕故事拼圖｜電子白板</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 <style>
 #login{max-width:420px;margin:0 auto;padding:18vh 20px;display:grid;gap:14px}
 input{font:inherit;padding:10px 14px;border:0;border-radius:10px;min-height:48px;width:100%}
@@ -16,6 +16,10 @@ header{background:var(--pine2);padding:12px 22px}
 .minis .piece::after{left:44px}.minis .tag{width:32px;height:32px;font-size:18px}
 .minis .t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;align-self:center}
 .minis .none{height:62px;border:2px dashed #5f8a79;border-radius:10px;display:grid;place-items:center;color:#b9d3c7}
+.minis.pm{gap:8px}.minis.pm .piece,.big.pm .piece{padding:0;height:auto;display:block;background:none;flex:none}.pm .piece::after{display:none}.pm img{display:block;width:100%;aspect-ratio:16/9;border-radius:10px}.pm .tag{position:absolute;left:6px;top:6px;border:2px solid #fff}
+.minis.pm{grid-template-columns:1fr 1fr}.minis.pm .none{height:auto;aspect-ratio:16/9}
+.big.key{grid-template-columns:1fr 1fr!important;gap:14px 24px}.big.key .cell{display:grid;grid-template-columns:36% 1fr;gap:4px 14px;align-items:start}.big.key .cell>img{width:100%;border-radius:10px;grid-row:span 2}.big.key .piece{font-size:18px;line-height:1.5;padding:10px 12px}
+@media(max-width:900px){.key{grid-template-columns:1fr!important}}
 .full{position:fixed;inset:0;background:var(--pine);overflow:auto;z-index:30;padding:18px 26px 30px}
 .big{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:18px}
 @media(max-width:900px){.big{grid-template-columns:1fr}}
@@ -31,47 +35,49 @@ header{background:var(--pine2);padding:12px 22px}
 <main id="app" hidden>
 <header class="row"><h1 id="title"></h1><span id="view" class="row"></span><span class="sp"></span><button id="bqr">學生 QR Code</button><button id="breveal" class="main"></button></header>
 <div class="wrap">
-<div class="row"><span>學生可以拼：</span><span id="open" class="row"></span><span style="margin-left:14px">組數</span><button id="gm" aria-label="減少一組">－</button><b id="gn"></b><button id="gp" aria-label="增加一組">＋</button><span class="sp"></span><button id="clear">清空這篇的拼圖</button></div>
+<div class="row"><span>學生現在做：</span><span id="open" class="row"></span><span style="margin-left:14px">組數</span><button id="gm" aria-label="減少一組">－</button><b id="gn"></b><button id="gp" aria-label="增加一組">＋</button><span class="sp"></span><button id="clear">全部清空重來</button></div>
 <p id="msg"></p><div id="grid"></div></div>
 </main>
 <section class="full" id="one" hidden></section>
 <section class="full" id="qr" hidden><h1>掃描後點選自己的組別</h1><div id="qrs"></div><p id="url" style="font-size:22px"></p><button id="qx">關閉</button></section>
 <div class="off" id="off" hidden>網路斷線了，連上後會自動更新。</div>
-<script src="../lib/firebase-app-compat.js"></script><script src="../lib/firebase-database-compat.js"></script><script src="qrcode.js"></script><script src="data.js"></script>
+<script src="../lib/firebase-app-compat.js"></script><script src="../lib/firebase-database-compat.js"></script><script src="qrcode.js"></script><script src="data.js?v=2"></script>
 <script>{
 const PASS='8765';
-const KEY=[
-{a:'DAFBEC',c:['開頭：介紹主角、時間（耶誕節前一天）和他的吝嗇。','「那天深夜」接著耶誕節前一天；馬里預告會有三位訪客。','第一位訪客出現，讓他看見過去；他開始「懊悔」。','「懊悔還壓在胸口」承接上一段；「另一個」身影讓他看見現在。','「拐杖的主人不在了」呼應提姆的椅子會空下來；他看見未來，哭喊願意改。','他醒來後真的改變了；鮑伯、外甥、提姆都有了呼應。']},
-{a:'CFAEBD',c:['開頭：樅樹還很小，野兔能從頭上跳過，它急著長大。','「野兔得繞路」表示它長高了；它開始羨慕被載走的樹。','「斧頭終於落在它身上」：它也被載走，進了大廳，「今晚」會發光。','「燭光亮起」接「今晚會發光」；它期待「明天」好好享受。','「然而」和期待相反；它說的正是上一段聽到的矮胖子故事。','從閣樓拖到院子；金星呼應耶誕夜，「森林裡的夏日」呼應它終於懂得的快樂。']}];
-let cfg=cleanCfg(),boards={},s=0,first=true,one=null,hide=false,sure=null;
-const ob=i=>{const b=(boards['s'+s]||{})['g'+i]||{};return{order:cleanOrder(b.order),done:b.done===true}};
+const KEY={s0:'DAFBEC',p:'CEBFDA',c:['開頭：介紹主角、時間（耶誕節前一天）和他的吝嗇。','「那天深夜」接著耶誕節前一天；馬里預告會有三位訪客。','第一位訪客出現，讓他看見過去；他開始「懊悔」。','「懊悔還壓在胸口」承接上一段；「另一個」身影讓他看見現在。','「拐杖的主人不在了」呼應提姆的椅子會空下來；他看見未來，哭喊願意改。','他醒來後真的改變了；鮑伯、外甥、提姆都有了呼應。']};
+let cfg=cleanCfg(),boards={},k='p',first=true,one=null,hide=false,sure=null;
+const ob=i=>{const b=(boards[k]||{})['g'+i]||{};return{order:cleanOrder(b.order),done:b.done===true}};
 const set=o=>ROOT.child('cfg').update(o).then(()=>$('#msg').textContent='').catch(()=>$('#msg').textContent='沒有存成功，請檢查網路或資料庫權限。');
-function pc(l,cls){const p=el('div','piece '+(cls||''));p.append(el('span','tag',l),el('span','t',STORIES[s].p[l]));return p}
-const mark=(c,i)=>cfg.ans[s]&&c!=='-'?(c===cfg.ans[s][i]?'ok':'no'):'';
+function pc(l,cls){const p=el('div','piece '+(cls||''));p.append(el('span','tag',lab(k,l)),k==='p'?pic(l):el('span','t',STORY.p[l]));return p}
+const mark=(c,i)=>cfg.ans[k]&&c!=='-'?(c===cfg.ans[k][i]?'ok':'no'):'';
 // 需要按兩次才會執行，避免上課誤觸
 function twice(b,id,txt,f){b.textContent=sure===id?txt:b.dataset.t;b.onclick=()=>{if(sure===id){sure=null;f()}else{sure=id;setTimeout(()=>{if(sure===id){sure=null;render()}},4000)}render()}}
 function render(){
- $('#title').textContent=STORIES[s].title;
- const v=$('#view');v.replaceChildren();STORIES.forEach((x,i)=>{const b=el('button',i===s?'on':'',`看第${'一二'[i]}篇`);b.onclick=()=>{s=i;sure=null;render()};v.append(b)});
- const o=$('#open');o.replaceChildren();['第一篇','第二篇','兩篇都開放'].forEach((t,i)=>{const b=el('button',cfg.open===i?'on':'',t);b.onclick=()=>{if(i<2)s=i;set({open:i});render()};o.append(b)});
+ $('#title').textContent=STORY.title;
+ const v=$('#view');v.replaceChildren();[['p','看圖片猜測'],['s0','看文字拼圖']].forEach(([x,n])=>{const b=el('button',x===k?'on':'',n);b.onclick=()=>{k=x;sure=null;render()};v.append(b)});
+ const o=$('#open');o.replaceChildren();['第一步：看圖片猜','第二步：拼文字'].forEach((t,i)=>{const b=el('button',cfg.step===i+1?'on':'',t);b.onclick=()=>{k=i?'s0':'p';set({step:i+1});render()};o.append(b)});
  $('#gn').textContent=cfg.groups;$('#gm').disabled=cfg.groups<=2;$('#gp').disabled=cfg.groups>=MAXG;
  const r=$('#breveal');
- if(cfg.ans[s]){r.textContent='看正確排序';r.onclick=()=>{one='ans';render()}}
- else{r.dataset.t='公布正確排序';twice(r,'rev','再按一次就公布',()=>{one='ans';set({['ans/s'+s]:KEY[s].a});cfg.ans[s]=KEY[s].a;render()})}
- $('#clear').dataset.t='清空這篇的拼圖';twice($('#clear'),'clr','再按一次就清空',()=>{ROOT.update({['boards/s'+s]:null,['cfg/ans/s'+s]:null}).catch(()=>$('#msg').textContent='清空失敗，請再試一次。')});
+ if(cfg.ans.s0){r.textContent='看正確排序';r.onclick=()=>{one='ans';render()}}
+ else{r.dataset.t='公布正確排序';twice(r,'rev','再按一次就公布',()=>{one='ans';set({'ans/s0':KEY.s0,'ans/p':KEY.p});cfg.ans={s0:KEY.s0,p:KEY.p};render()})}
+ $('#clear').dataset.t='全部清空重來';twice($('#clear'),'clr','再按一次就清空',()=>{k='p';ROOT.update({boards:null,'cfg/ans':null,'cfg/step':1}).catch(()=>$('#msg').textContent='清空失敗，請再試一次。')});
  const gr=$('#grid');gr.style.setProperty('--n',cfg.groups);gr.replaceChildren();
  for(let i=1;i<=cfg.groups;i++){const {order,done}=ob(i),n=6-order.split('-').length+1,c=el('div','g'),b=el('button','',`第 ${i} 組`);b.style.background=COLORS[i-1];b.onclick=()=>{one=i;hide=false;render()};
-  const ok=cfg.ans[s]?[...order].filter((x,k)=>x===cfg.ans[s][k]).length:0;
-  c.append(b,el('p','',cfg.ans[s]?`拼對 ${ok} 格`:done?'已送出，點組別看全文':`拼了 ${n} 片`));
-  const m=el('div','minis');[...order].forEach((l,k)=>m.append(l==='-'?el('div','none',k+1):pc(l,mark(l,k))));c.append(m);gr.append(c)}
+  const ok=cfg.ans[k]?[...order].filter((x,j)=>x===cfg.ans[k][j]).length:0;
+  c.append(b,el('p','',cfg.ans[k]?`${k==='p'?'猜':'拼'}對 ${ok} 格`:done?'已送出，點組別放大':`放了 ${n} ${k==='p'?'張':'片'}`));
+  const m=el('div','minis'+(k==='p'?' pm':''));[...order].forEach((l,j)=>m.append(l==='-'?el('div','none',j+1):pc(l,mark(l,j))));c.append(m);gr.append(c)}
  const f=$('#one');f.hidden=one==null;if(one==null)return;f.replaceChildren();
- const isA=one==='ans',ord=isA?KEY[s].a:ob(one).order,h=el('div','row'),bt=(t,fn,c)=>{const b=el('button',c,t);b.onclick=()=>{fn();render()};return b};
- h.append(el('h1','',isA?`正確排序：${[...ord].join(' → ')}`:`第 ${one} 組說的《${STORIES[s].title}》`),el('span','sp'));
- if(!isA)h.append(bt(hide?'顯示文字':'遮住文字',()=>hide=!hide),bt('上一組',()=>{one=one>1?one-1:cfg.groups}),bt('下一組',()=>{one=one<cfg.groups?one+1:1}));
+ const isA=one==='ans',isP=k==='p'&&!isA,ord=isA?KEY.s0:ob(one).order,h=el('div','row'),bt=(t,fn,c)=>{const b=el('button',c,t);b.onclick=()=>{fn();render()};return b};
+ h.append(el('h1','',isA?`正確排序：${[...ord].join(' → ')}`:isP?`第 ${one} 組看圖片猜的故事`:`第 ${one} 組說的《${STORY.title}》`),el('span','sp'));
+ if(!isA&&!isP)h.append(bt(hide?'顯示文字':'遮住文字',()=>hide=!hide));
+ if(!isA)h.append(bt('上一組',()=>{one=one>1?one-1:cfg.groups}),bt('下一組',()=>{one=one<cfg.groups?one+1:1}));
  h.append(bt('關閉',()=>one=null,'main'));f.append(h);
- const big=el('div','big'+(hide&&!isA?' hide':''));
- [...ord].forEach((l,k)=>{const c=el('div','cell');c.append(el('div','n',`第 ${k+1} 段`),l==='-'?el('p','','（還沒放）'):pc(l,isA?'':mark(l,k)));if(isA)c.append(el('p','clue','線索：'+KEY[s].c[k]));big.append(c)});
- f.append(big);if(isA)f.append(el('p','',STORIES[s].from));
+ const big=el('div','big'+(isA?' key':isP?' pm':hide?' hide':''));
+ [...ord].forEach((l,j)=>{const c=el('div','cell');
+  if(isA){const kk=k;k='s0';c.append(pic(KEY.p[j]),pc(l,''),el('p','clue',`第 ${j+1} 段線索：${KEY.c[j]}`));k=kk}
+  else c.append(el('div','n',`第 ${j+1} ${isP?'張':'段'}`),l==='-'?el('p','','（還沒放）'):pc(l,mark(l,j)));
+  big.append(c)});
+ f.append(big);if(isA)f.append(el('p','',`圖片順序：${[...KEY.p].map(c=>PN[c]).join(' → ')}　｜　${STORY.from}`));
 }
 $('#gm').onclick=()=>set({groups:cfg.groups-1});$('#gp').onclick=()=>set({groups:cfg.groups+1});
 const url=new URL('./',location.href).href.split('?')[0];$('#url').textContent=url;
@@ -79,7 +85,7 @@ const url=new URL('./',location.href).href.split('?')[0];$('#url').textContent=u
 $('#bqr').onclick=()=>$('#qr').hidden=false;$('#qx').onclick=()=>$('#qr').hidden=true;
 addEventListener('keydown',e=>{if(e.key==='Escape'){one=null;$('#qr').hidden=true;render()}});
 function start(){$('#login').hidden=true;$('#app').hidden=false;
- ROOT.child('cfg').on('value',v=>{cfg=cleanCfg(v.val());if(first){first=false;if(cfg.open<2)s=cfg.open}render()},()=>$('#msg').textContent='連不上資料庫，請檢查 Firebase 權限。');
+ ROOT.child('cfg').on('value',v=>{cfg=cleanCfg(v.val());if(first){first=false;k=cfg.step===2?'s0':'p'}render()},()=>$('#msg').textContent='連不上資料庫，請檢查 Firebase 權限。');
  ROOT.child('boards').on('value',v=>{boards=v.val()||{};render()});offline(x=>$('#off').hidden=!x)}
 let ok=false;try{ok=sessionStorage.getItem('rp-t')==='1'}catch(e){}
 if(ok)start();
