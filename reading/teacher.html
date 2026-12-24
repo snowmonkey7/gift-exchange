@@ -41,10 +41,10 @@ header{background:var(--pine2);padding:12px 22px}
 <section class="full" id="one" hidden></section>
 <section class="full" id="qr" hidden><h1>掃描後點選自己的組別</h1><div id="qrs"></div><p id="url" style="font-size:22px"></p><button id="qx">關閉</button></section>
 <div class="off" id="off" hidden>網路斷線了，連上後會自動更新。</div>
-<script src="../lib/firebase-app-compat.js"></script><script src="../lib/firebase-database-compat.js"></script><script src="qrcode.js"></script><script src="data.js?v=2"></script>
+<script src="../lib/firebase-app-compat.js"></script><script src="../lib/firebase-database-compat.js"></script><script src="qrcode.js"></script><script src="data.js?v=3"></script>
 <script>{
 const PASS='8765';
-const KEY={s0:'DAFBEC',p:'CEBFDA',c:['開頭：介紹主角、時間（耶誕節前一天）和他的吝嗇。','「那天深夜」接著耶誕節前一天；馬里預告會有三位訪客。','第一位訪客出現，讓他看見過去；他開始「懊悔」。','「懊悔還壓在胸口」承接上一段；「另一個」身影讓他看見現在。','「拐杖的主人不在了」呼應提姆的椅子會空下來；他看見未來，哭喊願意改。','他醒來後真的改變了；鮑伯、外甥、提姆都有了呼應。']};
+const KEY={s0:'DAFBEC',p:'CEBFDA',c:["故事開頭，介紹主角、時間和地點。外甥、鮑伯、唱歌的孩子，後面都會再出現。", "「那天晚上」接著耶誕節前一天；馬里預告「三位精靈」會來。", "第一位精靈帶他看過去；「白天在門口唱歌的孩子」呼應第 1 段。", "「還在為過去的事難過」承接上一段；第二位精靈帶他看現在。", "「還想再問」接著提姆的問題；「小小的拐杖」是提姆的；第三位精靈帶他看未來。", "「哭著哭著」接著上一段的哭求；他真的改變了，鮑伯、外甥和提姆都有了結局。"]};
 let cfg=cleanCfg(),boards={},k='p',first=true,one=null,hide=false,sure=null;
 const ob=i=>{const b=(boards[k]||{})['g'+i]||{};return{order:cleanOrder(b.order),done:b.done===true}};
 const set=o=>ROOT.child('cfg').update(o).then(()=>$('#msg').textContent='').catch(()=>$('#msg').textContent='沒有存成功，請檢查網路或資料庫權限。');

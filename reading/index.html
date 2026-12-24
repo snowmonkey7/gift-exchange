@@ -25,6 +25,7 @@ header{position:sticky;top:0;z-index:20;background:var(--pine2);padding:10px 18p
 .pics .piece .tag{position:absolute;left:8px;top:8px;border:2px solid #fff}
 .pics .slot{grid-template-columns:1fr;aspect-ratio:16/9;min-height:0;position:relative;border-width:2px;place-items:center}.pics .slot>b{position:absolute;right:8px;top:8px;z-index:3;width:36px;height:36px;border-radius:8px;background:var(--gold);color:var(--ink);display:grid;place-items:center}
 .pics .slot .piece{width:100%}
+#bar{position:fixed;inset:auto 0 0;z-index:30;background:var(--pine2);border-top:3px solid var(--gold);padding:10px 16px;justify-content:center}#bar button{min-width:58px}#game{padding-bottom:70px}
 #result{margin:14px 18px 0;padding:14px 18px;border-radius:12px;background:var(--gold);color:var(--ink);font-weight:700}
 </style></head><body>
 <section id="pick"><h1>耶誕故事拼圖</h1><p>請點選你們的組別</p><div id="groups"></div></section>
@@ -33,8 +34,9 @@ header{position:sticky;top:0;z-index:20;background:var(--pine2);padding:10px 18p
 <div id="result" hidden></div><p id="help"></p>
 <div class="cols" id="cols"><div><h2 id="poolh">故事碎片</h2><div id="pool"></div></div><div><h2>我們排的故事</h2><div id="board"></div></div></div>
 </section>
+<div id="bar" class="row" hidden></div>
 <div class="off" id="off" hidden>網路斷線了，請檢查 Wi-Fi，連上後會自動更新。</div>
-<script src="../lib/firebase-app-compat.js"></script><script src="../lib/firebase-database-compat.js"></script><script src="data.js?v=2"></script>
+<script src="../lib/firebase-app-compat.js"></script><script src="../lib/firebase-database-compat.js"></script><script src="data.js?v=3"></script>
 <script>{
 let cfg=cleanCfg(),g=null,k='p',boards={},sel=null,ready=false;
 try{g=+sessionStorage.getItem('rp-g')||null}catch(e){}
@@ -54,7 +56,7 @@ function piece(l,cls){const p=el('div','piece '+(cls||''));p.append(el('span','t
  if(sel===l)p.classList.add('sel');return p}
 const key=(e,f)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();f(e)}};
 function render(){
- $('#pick').hidden=!!g;$('#game').hidden=!g;
+ $('#pick').hidden=!!g;$('#game').hidden=!g;if(!g)$('#bar').hidden=true;
  if(!g){const w=$('#groups');w.replaceChildren();for(let i=1;i<=cfg.groups;i++){const b=el('button','',`第 ${i} 組`);b.style.background=COLORS[i-1];b.disabled=!ready;b.onclick=()=>{g=i;try{sessionStorage.setItem('rp-g',i)}catch(e){}scrollTo(0,0);render()};w.append(b)}return}
  const {order,done}=mine(),lk=locked(),ans=cfg.ans[k],isP=k==='p';
  $('#cols').classList.toggle('pics',isP);$('#stepn').textContent=isP?'第一步：看圖片猜順序':'第二步：讀文字拼故事';
@@ -64,6 +66,7 @@ function render(){
  $('#help').textContent=ans?'':done?(isP?'已經送出了！想一想：你們為什麼這樣排？等老師開放第二步。':'已經送出了！全組一起練習，把這個故事講給大家聽。'):sel?`已拿起 ${lab(k,sel)}，請點選要放的格子。`:isP?'仔細看人物、時間和地點，猜猜故事怎麼發展。點一張圖片，再點格子放進去；也可以用拖的。':'先讀完六片碎片，再點一片、點格子放進去；也可以用拖的。想一想，故事和你們猜的一樣嗎？';
  const r=$('#result');r.hidden=!ans;if(ans){const n=[...order].filter((c,i)=>c===ans[i]).length;const po=cleanOrder(((boards.p||{})['g'+g]||{}).order),pa=cfg.ans.p,pn=pa?[...po].filter((c,i)=>c===pa[i]).length:0;r.textContent=isP?`圖片正確順序：${[...ans].map(c=>PN[c]).join(' → ')}　你們猜對了 ${n} 格`:`正確順序：${[...ans].join(' → ')}　看圖片猜對 ${pn} 格，讀文字拼對 ${n} 格`}
  $('#cols').classList.toggle('locked',lk);
+ const bar=$('#bar');bar.replaceChildren();bar.hidden=!sel||lk;if(sel&&!lk){bar.append(el('b','',`${lab(k,sel)} 放到第幾格？`));[...order].forEach((c,i)=>{const b=el('button',c===sel?'on':'',c==='-'?String(i+1):`${i+1}（${lab(k,c)}）`);b.onclick=()=>c===sel?(sel=null,render()):place(sel,i);bar.append(b)});const x=el('button','main','取消');x.onclick=()=>{sel=null;render()};bar.append(x)}
  const pool=$('#pool'),bd=$('#board');pool.replaceChildren();bd.replaceChildren();bd.classList.toggle('target',!!sel);
  const rest=L.filter(l=>!order.includes(l));$('#poolh').textContent=rest.length?isP?`圖片（還有 ${rest.length} 張）`:`故事碎片（還有 ${rest.length} 片）`:'都放好了';
  rest.forEach(l=>{const p=piece(l);if(!lk){const f=()=>{sel=sel===l?null:l;render()};p.onclick=f;p.onkeydown=e=>key(e,f)}pool.append(p)});
