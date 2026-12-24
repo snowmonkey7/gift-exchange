@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>耶誕故事拼圖</title>
+<link rel="stylesheet" href="style.css">
+<style>
+#pick{max-width:760px;margin:0 auto;padding:10vh 20px;text-align:center}
+#groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-top:28px}
+#groups button{min-height:96px;font-size:28px;color:#fff}
+header{position:sticky;top:0;z-index:20;background:var(--pine2);padding:10px 18px}
+#me{padding:4px 14px;border-radius:10px;font-weight:800}
+#help{padding:12px 18px 0;color:#dcebe2}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:22px;padding:14px 18px 40px;align-items:start}
+@media(max-width:760px){.cols{grid-template-columns:1fr}}
+.cols h2{margin-bottom:12px}
+#pool,#board{display:grid;gap:18px}#board{gap:6px}
+.piece{cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.sel{box-shadow:0 0 0 5px var(--gold)}
+.slot{border:3px dashed #7fa595;border-radius:12px;min-height:84px;display:grid;grid-template-columns:36px 1fr;align-items:center;cursor:pointer}
+.slot>b{text-align:center;font-size:22px;color:var(--gold)}.slot.full{border-color:transparent}
+.slot .hint{color:#b9d3c7}
+.target .slot:not(.full){border-color:var(--gold);background:var(--pine2)}
+.locked .piece,.locked .slot{cursor:default}
+#result{margin:14px 18px 0;padding:14px 18px;border-radius:12px;background:var(--gold);color:var(--ink);font-weight:700}
+</style></head><body>
+<section id="pick"><h1>耶誕故事拼圖</h1><p>請點選你們的組別</p><div id="groups"></div></section>
+<section id="game" hidden>
+<header class="row"><span id="me"></span><h1 id="title" style="font-size:24px"></h1><span id="tabs" class="row"></span><span class="sp"></span><button id="change">換組別</button><button id="done" class="main"></button></header>
+<div id="result" hidden></div><p id="help"></p>
+<div class="cols" id="cols"><div><h2 id="poolh">故事碎片</h2><div id="pool"></div></div><div><h2>我們拼的故事</h2><div id="board"></div></div></div>
+</section>
+<div class="off" id="off" hidden>網路斷線了，請檢查 Wi-Fi，連上後會自動更新。</div>
+<script src="../lib/firebase-app-compat.js"></script><script src="../lib/firebase-database-compat.js"></script><script src="data.js"></script>
+<script>{
+let cfg=cleanCfg(),g=null,s=0,boards={},sel=null,ready=false;
+try{g=+sessionStorage.getItem('rp-g')||null}catch(e){}
+const mine=()=>{const b=(boards['s'+s]||{})['g'+g]||{};return{order:cleanOrder(b.order),done:b.done===true}};
+const ref=()=>ROOT.child(`boards/s${s}/g${g}`);
+const locked=()=>mine().done||!!cfg.ans[s];
+function place(l,i){ // i=-1：放回碎片區
+ sel=null;if(locked())return render();
+ ref().transaction(b=>{if(b&&b.done)return b;const o=[...cleanOrder(b&&b.order)],from=o.indexOf(l);
+  if(from>=0)o[from]='-';
+  if(i>=0){const old=o[i];o[i]=l;if(from>=0&&old!=='-')o[from]=old}
+  return{order:o.join(''),done:false}}).catch(fail)}
+function fail(){$('#help').textContent='沒有存成功，請再試一次；如果一直失敗，請告訴老師。'}
+function piece(l,cls){const p=el('div','piece '+(cls||''));p.append(el('span','tag',l),el('span','',STORIES[s].p[l]));
+ if(!locked()){p.tabIndex=0;p.setAttribute('role','button');p.draggable=true;p.ondragstart=e=>e.dataTransfer.setData('text/plain',l);
+ }
+ if(sel===l)p.classList.add('sel');return p}
+const key=(e,f)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();f(e)}};
+function render(){
+ $('#pick').hidden=!!g;$('#game').hidden=!g;
+ if(!g){const w=$('#groups');w.replaceChildren();for(let i=1;i<=cfg.groups;i++){const b=el('button','',`第 ${i} 組`);b.style.background=COLORS[i-1];b.disabled=!ready;b.onclick=()=>{g=i;try{sessionStorage.setItem('rp-g',i)}catch(e){}scrollTo(0,0);render()};w.append(b)}return}
+ if(cfg.open<2)s=cfg.open;
+ const {order,done}=mine(),lk=locked(),ans=cfg.ans[s];
+ $('#me').textContent=`第 ${g} 組`;$('#me').style.background=COLORS[g-1];$('#title').textContent=STORIES[s].title;
+ const t=$('#tabs');t.replaceChildren();if(cfg.open===2)STORIES.forEach((x,i)=>{const b=el('button',i===s?'on':'',`第${'一二'[i]}篇`);b.onclick=()=>{s=i;sel=null;scrollTo(0,0);render()};t.append(b)});
+ const d=$('#done');d.hidden=!!ans;d.disabled=!done&&order.includes('-');d.textContent=done?'我們要修改':'拼好了，送出';
+ d.onclick=()=>{sel=null;ref().update({done:!done}).catch(fail)};
+ $('#help').textContent=(STORIES[s].note?STORIES[s].note+' ':'')+(ans?'':done?'已經送出了！全組一起練習，把這個故事講給大家聽。':sel?`已拿起碎片 ${sel}，請點選要放的格子。`:'先讀完六片碎片，再點一片、點格子放進去；也可以用拖的。放好的碎片可以再拿起來換位置。');
+ const r=$('#result');r.hidden=!ans;if(ans){const n=[...order].filter((c,i)=>c===ans[i]).length;r.textContent=`正確順序：${[...ans].join(' → ')}　你們拼對了 ${n} 格`}
+ $('#cols').classList.toggle('locked',lk);
+ const pool=$('#pool'),bd=$('#board');pool.replaceChildren();bd.replaceChildren();bd.classList.toggle('target',!!sel);
+ const rest=L.filter(l=>!order.includes(l));$('#poolh').textContent=rest.length?`故事碎片（還有 ${rest.length} 片）`:'碎片都放好了';
+ rest.forEach(l=>{const p=piece(l);if(!lk){const f=()=>{sel=sel===l?null:l;render()};p.onclick=f;p.onkeydown=e=>key(e,f)}pool.append(p)});
+ if(!rest.length&&!lk)pool.append(el('p','','請從第 1 格讀到第 6 格，檢查每一段接得順不順。'));
+ if(sel&&order.includes(sel)){const b=el('button','',`把 ${sel} 放回碎片區`);b.onclick=()=>place(sel,-1);pool.append(b)}
+ [...order].forEach((c,i)=>{const x=el('div','slot'+(c!=='-'?' full':''));x.append(el('b','',i+1));
+  x.append(c!=='-'?piece(c,ans?(c===ans[i]?'ok':'no'):''):el('span','hint',sel?'放在這裡':'空格'));
+  if(!lk){const f=()=>{if(sel&&sel!==c)place(sel,i);else if(c!=='-'){sel=sel===c?null:c;render()}};
+   x.onclick=f;x.onkeydown=e=>key(e,f);if(c==='-')x.tabIndex=0,x.setAttribute('role','button');
+   x.ondragover=e=>e.preventDefault();x.ondrop=e=>{e.preventDefault();const l=e.dataTransfer.getData('text/plain');if(L.includes(l)&&l!==c)place(l,i);else{sel=null;render()}}}
+  bd.append(x)});
+}
+$('#change').onclick=()=>{g=null;sel=null;try{sessionStorage.removeItem('rp-g')}catch(e){}render()};
+ROOT.child('cfg').on('value',v=>{cfg=cleanCfg(v.val());ready=true;if(g>cfg.groups)g=null;render()},()=>{$('#pick p').textContent='連不上資料庫，請告訴老師。'});
+ROOT.child('boards').on('value',v=>{boards=v.val()||{};if(sel&&g&&locked())sel=null;render()});
+offline(x=>$('#off').hidden=!x);render();
+}</script></body></html>
