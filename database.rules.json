@@ -43,6 +43,28 @@
         ".read": "auth != null && root.child('seats/' + $s + '/uid').val() === auth.uid",
         ".write": "auth != null && newData.val() === true && root.child('state/phase').val() === 'drawn' && root.child('seats/' + $s + '/uid').val() === auth.uid"
       }
+    },
+    "review": {
+      "pins": {
+        "$s": {
+          ".write": "auth != null && !data.exists() && newData.exists()",
+          ".validate": "$s.matches(/^501(0[1-9]|1[0-9]|2[0-2])$/) && newData.isString() && newData.val().matches(/^[0-9][0-9][0-9][0-9]$/)"
+        }
+      },
+      "sessions": {
+        "$u": {
+          ".read": "auth != null && auth.uid === $u",
+          ".write": "auth != null && auth.uid === $u",
+          ".validate": "newData.child('seat').isString() && newData.child('pin').isString() && root.child('review/pins/' + newData.child('seat').val()).val() === newData.child('pin').val()"
+        }
+      },
+      "saves": {
+        "$s": {
+          ".read": "auth != null && root.child('review/sessions/' + auth.uid + '/seat').val() === $s && root.child('review/sessions/' + auth.uid + '/pin').val() === root.child('review/pins/' + $s).val()",
+          ".write": "auth != null && newData.exists() && root.child('review/sessions/' + auth.uid + '/seat').val() === $s && root.child('review/sessions/' + auth.uid + '/pin').val() === root.child('review/pins/' + $s).val()",
+          ".validate": "newData.hasChildren(['rev', 'data', 'sum', 'at']) && newData.child('data').isString() && newData.child('data').val().length < 60000 && newData.child('rev').isNumber() && ((!data.exists() && newData.child('rev').val() === 1) || newData.child('rev').val() === data.child('rev').val() + 1)"
+        }
+      }
     }
   }
 }
